@@ -7,6 +7,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Oswald:wght@500;600;700&family=Work+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@500;600&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="css/style.css">
+<link rel="stylesheet" href="css/analisi.css">
 </head>
 <body>
 
@@ -26,15 +27,15 @@
       <h2 id="matches-title">Tutte le partite</h2>
       <a href="#classifica-section" class="scroll-link" data-i18n="standingsLink">Classifica →</a>
     </div>
-    <div id="match-list"></div>
+    <div id="match-list" class="gp-an"></div>
   </div>
 
   <div class="section" id="classifica-section">
     <div class="section-head">
-      <h2 data-i18n="standingsHeading">Classifica</h2>
+      <h2 class="gp-h2i"><b data-i18n="standingsHeading">Classifica</b> <i class="gp-an gp-elo-i" id="elo-info"></i></h2>
       <span id="classifica-tag">Serie A</span>
     </div>
-    <div class="classifica-wrap">
+    <div class="classifica-wrap gp-an">
       <table class="classifica-table">
         <thead>
           <tr>
@@ -48,6 +49,8 @@
             <th data-i18n="colGS">GS</th>
             <th data-i18n="colDR">DR</th>
             <th data-i18n="colPt">Pt</th>
+            <th data-i18n="colElo">Elo</th>
+            <th data-i18n="colFascia">Fascia</th>
           </tr>
         </thead>
         <tbody id="classifica-body"></tbody>
@@ -63,11 +66,20 @@
     </div>
   </div>
 
+  <div class="section" id="notes-section">
+    <div class="section-head">
+      <h2 data-i18n="notesHeading">Note su dati e quote</h2>
+    </div>
+    <div id="notes-body" class="gp-notes gp-an"></div>
+  </div>
+
   <div class="footer" data-i18n="footer">GreenPick © 2026</div>
 
   <script src="js/i18n.js"></script>
   <script src="js/leagues.js"></script>
   <script src="js/data.js"></script>
+  <script src="js/squadre.js"></script>
+  <script src="js/analisi.js"></script>
   <script src="js/campionato.js"></script>
   <script src="js/schedina.js"></script>
 </body>

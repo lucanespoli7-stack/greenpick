@@ -1,74 +1,39 @@
-// Popola la pagina di dettaglio partita in base al parametro ?id= nell'URL.
+// Pagina di dettaglio partita (?id=campionato--casa-ospite): scheda completa
+// di analisi. Nei campionati non ancora attivi i segnali sono sostituiti da
+// un riquadro GreenPick PRO; le statistiche restano consultabili.
 
 function getMatchIdFromUrl() {
-  const params = new URLSearchParams(window.location.search);
-  return params.get('id');
-}
-
-function renderTeamCard(containerId, teamName) {
-  const card = document.getElementById(containerId);
-  const posizione = CLASSIFICA.findIndex(team => team.nome === teamName) + 1;
-  const s = CLASSIFICA.find(team => team.nome === teamName);
-
-  card.querySelector('.team-name').textContent = teamName;
-  card.querySelector('[data-stat="posizione"]').textContent = formatOrdinal(posizione);
-  card.querySelector('[data-stat="giocate"]').textContent = s.pg;
-  card.querySelector('[data-stat="vittorie"]').textContent = s.v;
-  card.querySelector('[data-stat="pareggi"]').textContent = s.n;
-  card.querySelector('[data-stat="sconfitte"]').textContent = s.p;
-  card.querySelector('[data-stat="gol-fatti"]').textContent = s.gf;
-  card.querySelector('[data-stat="gol-subiti"]').textContent = s.gs;
-}
-
-function formatQuota(quota) {
-  return quota.toFixed(2).replace('.', ',');
-}
-
-function renderPick(match) {
-  const pickSection = document.getElementById('pick-section');
-
-  if (match.pronostico) {
-    const analisi = getLang() === 'en' && match.pronostico.analisiEn
-      ? match.pronostico.analisiEn
-      : match.pronostico.analisi;
-    const punti = analisi.map(punto => `<li>${punto}</li>`).join('');
-    pickSection.innerHTML = `
-      <div class="pick-card">
-        <div class="pick-label">Greenpicked</div>
-        <div class="pick-outcome-row">
-          <div class="pick-outcome">${match.pronostico.esito}</div>
-          <button type="button" class="pick-quota" data-schedina-add="${match.id}">${t('quotaLabel')} ${formatQuota(match.pronostico.quota)}</button>
-        </div>
-        <ul class="pick-list">${punti}</ul>
-      </div>
-    `;
-  } else {
-    pickSection.innerHTML = `
-      <div class="no-pick-card">${t('noPickText')}</div>
-    `;
-  }
+  return new URLSearchParams(window.location.search).get('id');
 }
 
 function renderMatch() {
-  const id = getMatchIdFromUrl();
-  const match = MATCHES.find(m => m.id === id);
+  const m = findMatch(getMatchIdFromUrl());
+  const box = document.getElementById('analysis');
 
-  if (!match) {
+  if (!m) {
     document.getElementById('match-title').textContent = t('matchNotFound');
     document.getElementById('match-meta').textContent = '';
-    document.getElementById('pick-section').innerHTML = '';
-    document.getElementById('stats-section').style.display = 'none';
+    box.innerHTML = '';
     return;
   }
 
-  document.title = `${match.home} — ${match.away} · GreenPick`;
-  document.getElementById('match-title').textContent = `${match.home} — ${match.away}`;
-  document.getElementById('match-meta').textContent = `${formatMatchDate(match.dataOra)} · ${match.stadio}`;
+  const league = LEAGUES.find(l => l.id === m.k);
+  const locked = !(league && league.attivo);
+  setLeague(m.k);
 
-  renderPick(match);
-  renderTeamCard('home-team-card', match.home);
-  renderTeamCard('away-team-card', match.away);
+  document.title = `${m.h} — ${m.a} · GreenPick`;
+  document.getElementById('match-title').textContent = `${m.h} — ${m.a}`;
+  document.getElementById('match-meta').textContent = `${fmtWhen(m.when)} · ${LEAGUE_DATA[m.k].nome} · ${t('matchdayLabel')(LEAGUE_DATA[m.k].giornata, '').replace(/ · $/, '')}`;
+  const back = document.getElementById('back-link');
+  back.href = `campionato.html?id=${encodeURIComponent(m.k)}`;
+
+  box.innerHTML = cardHTML(m.when, m.h, m.a, locked) + `<div class="gp-notes"><h3>${t('notesHeading')}</h3>${leagueNotesHTML(m.k)}</div>`;
+  growBars(box);
+  if (typeof attachAddButtons === 'function') attachAddButtons();
 }
 
 renderMatch();
+const analysisBox = document.getElementById('analysis');
+initResultTooltip(analysisBox);
+initCardModes(analysisBox);
 window.onLangChange = renderMatch;

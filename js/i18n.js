@@ -42,7 +42,7 @@ const STRINGS = {
     noPickText: 'Pronostico non ancora disponibile per questa partita.',
     footer: 'GreenPick © 2026',
     weekdays: ['Dom', 'Lun', 'Mar', 'Mer', 'Gio', 'Ven', 'Sab'],
-    schedinaTab: (n, moltiplicatore) => `${n} giocate · x${moltiplicatore}`,
+    schedinaTab: (n, moltiplicatore) => `${n} ${n === 1 ? 'giocata' : 'giocate'} · x${moltiplicatore}`,
     schedinaTitle: 'La tua schedina',
     schedinaEmpty: 'Nessuna giocata selezionata.',
     schedinaMultiplier: 'Moltiplicatore totale',
@@ -51,6 +51,14 @@ const STRINGS = {
     schedinaClear: 'Svuota schedina',
     schedinaAddBtn: '+ Aggiungi',
     schedinaAddedBtn: '✓ Aggiunta',
+    noSignal: 'Nessun segnale',
+    oddsNote: (book, data) => `Quote ${book} rilevate il ${data}, possono cambiare. Tocca una giocata per aggiungerla alla schedina.`,
+    notesHeading: 'Note su dati e quote',
+    colElo: 'Elo',
+    colFascia: 'Fascia',
+    eloHeading: 'Rating Elo',
+    schedinaAddTitle: 'Aggiungi alla schedina',
+    schedinaRemoveTitle: 'Togli dalla schedina',
     schedinaBonusNote: "Alcuni bookmaker applicano bonus o maggiorazioni sulle multiple (es. bonus multipla, assicurazione sulla prima giocata). GreenPick non include questi bonus: il moltiplicatore mostrato è il prodotto delle quote selezionate, senza alcuna maggiorazione."
   },
   en: {
@@ -90,7 +98,7 @@ const STRINGS = {
     noPickText: 'Prediction not yet available for this match.',
     footer: 'GreenPick © 2026',
     weekdays: ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'],
-    schedinaTab: (n, moltiplicatore) => `${n} picks · x${moltiplicatore}`,
+    schedinaTab: (n, moltiplicatore) => `${n} ${n === 1 ? 'pick' : 'picks'} · x${moltiplicatore}`,
     schedinaTitle: 'Your bet slip',
     schedinaEmpty: 'No picks selected.',
     schedinaMultiplier: 'Total odds',
@@ -99,6 +107,14 @@ const STRINGS = {
     schedinaClear: 'Clear slip',
     schedinaAddBtn: '+ Add',
     schedinaAddedBtn: '✓ Added',
+    noSignal: 'No signal',
+    oddsNote: (book, data) => `${book} odds collected on ${data}; they may change. Tap a pick to add it to your bet slip.`,
+    notesHeading: 'Notes on data and odds',
+    colElo: 'Elo',
+    colFascia: 'Tier',
+    eloHeading: 'Elo rating',
+    schedinaAddTitle: 'Add to bet slip',
+    schedinaRemoveTitle: 'Remove from bet slip',
     schedinaBonusNote: 'Some bookmakers apply bonuses or boosts on accumulators (e.g. multiple bet bonus, first-pick insurance). GreenPick does not include any such bonus: the multiplier shown is simply the product of the selected odds, with no boost applied.'
   }
 };

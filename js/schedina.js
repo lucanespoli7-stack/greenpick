@@ -1,7 +1,8 @@
 // Pannello "schedina": simulatore di calcolo (moltiplicatore + vincita
-// potenziale) sui pronostici selezionati dall'utente. Nessun collegamento a
-// siti scommesse esterni: solo calcolo, salvato in localStorage per id
-// partita così resta sempre sincronizzato con js/data.js.
+// potenziale) sulle giocate selezionate dall'utente. Nessun collegamento a
+// siti scommesse esterni: solo calcolo, salvato in localStorage.
+// Ogni giocata è salvata come {k: "idPartita|codice", teams, label, q}.
+// Una sola giocata per partita: sceglierne un'altra sostituisce la precedente.
 
 const SCHEDINA_KEY = 'greenpick-schedina';
 const SCHEDINA_STAKE_KEY = 'greenpick-schedina-stake';
@@ -11,14 +12,16 @@ let schedinaOpen = false;
 function getSchedina() {
   try {
     const raw = localStorage.getItem(SCHEDINA_KEY);
-    return raw ? JSON.parse(raw) : [];
+    const list = raw ? JSON.parse(raw) : [];
+    // Le vecchie voci (solo id partita) non sono più valide: vengono scartate
+    return Array.isArray(list) ? list.filter(x => x && typeof x === 'object' && x.k && x.q) : [];
   } catch (e) {
     return [];
   }
 }
 
-function saveSchedina(ids) {
-  localStorage.setItem(SCHEDINA_KEY, JSON.stringify(ids));
+function saveSchedina(items) {
+  localStorage.setItem(SCHEDINA_KEY, JSON.stringify(items));
 }
 
 function getSchedinaStake() {
@@ -31,33 +34,32 @@ function saveSchedinaStake(value) {
   localStorage.setItem(SCHEDINA_STAKE_KEY, String(value));
 }
 
-function toggleSchedina(matchId) {
-  const ids = getSchedina();
-  const idx = ids.indexOf(matchId);
+const schedinaMatch = key => key.split('|')[0];
 
-  if (idx === -1) {
-    ids.push(matchId);
+function toggleSchedina(item) {
+  let items = getSchedina();
+  if (items.some(x => x.k === item.k)) {
+    items = items.filter(x => x.k !== item.k);
   } else {
-    ids.splice(idx, 1);
+    items = items.filter(x => schedinaMatch(x.k) !== schedinaMatch(item.k));
+    items.push(item);
   }
-
-  saveSchedina(ids);
+  saveSchedina(items);
   renderSchedinaPanel();
   attachAddButtons();
 }
 
-function calcolaMoltiplicatore(ids) {
-  if (!ids.length) return 0;
-
-  return ids.reduce((acc, id) => {
-    const match = MATCHES.find(m => m.id === id);
-    if (!match || !match.pronostico) return acc;
-    return acc * match.pronostico.quota;
-  }, 1);
+function calcolaMoltiplicatore(items) {
+  return items.length ? items.reduce((acc, x) => acc * x.q, 1) : 0;
 }
 
 function formatSchedinaNumber(n) {
-  return n.toFixed(2).replace('.', ',');
+  const s = n.toFixed(2);
+  return getLang() === 'en' ? s : s.replace('.', ',');
+}
+
+function escSchedina(s) {
+  return String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 }
 
 function renderSchedinaPanel() {
@@ -68,36 +70,32 @@ function renderSchedinaPanel() {
     document.body.appendChild(panel);
   }
 
-  const ids = getSchedina();
-  const moltiplicatore = calcolaMoltiplicatore(ids);
+  const items = getSchedina();
+  const moltiplicatore = calcolaMoltiplicatore(items);
   const stake = getSchedinaStake();
   const vincita = stake * moltiplicatore;
 
-  panel.className = `schedina-panel${schedinaOpen ? ' open' : ''}${ids.length ? ' has-items' : ''}`;
+  panel.className = `schedina-panel${schedinaOpen ? ' open' : ''}${items.length ? ' has-items' : ''}`;
 
-  const rows = ids.map(id => {
-    const match = MATCHES.find(m => m.id === id);
-    if (!match || !match.pronostico) return '';
-    return `
+  const rows = items.map((x, i) => `
       <li class="schedina-row">
         <div>
-          <div class="schedina-row-teams">${match.home} — ${match.away}</div>
-          <div class="schedina-row-pick">${match.pronostico.esito} · x${formatSchedinaNumber(match.pronostico.quota)}</div>
+          <div class="schedina-row-teams">${escSchedina(x.teams)}</div>
+          <div class="schedina-row-pick">${escSchedina(x.label)} · x${formatSchedinaNumber(x.q)}</div>
         </div>
-        <button type="button" class="schedina-remove" data-remove-id="${match.id}" aria-label="×">×</button>
+        <button type="button" class="schedina-remove" data-remove-index="${i}" aria-label="×">×</button>
       </li>
-    `;
-  }).join('');
+    `).join('');
 
   panel.innerHTML = `
-    <button type="button" class="schedina-tab" id="schedina-tab">${t('schedinaTab')(ids.length, formatSchedinaNumber(moltiplicatore))}</button>
+    <button type="button" class="schedina-tab" id="schedina-tab">${t('schedinaTab')(items.length, formatSchedinaNumber(moltiplicatore))}</button>
     <div class="schedina-panel-inner">
       <div class="schedina-header">
         <h3>${t('schedinaTitle')}</h3>
         <button type="button" class="schedina-close" id="schedina-close" aria-label="close">×</button>
       </div>
 
-      ${ids.length
+      ${items.length
         ? `<ul class="schedina-list">${rows}</ul>`
         : `<p class="schedina-empty">${t('schedinaEmpty')}</p>`}
 
@@ -147,29 +145,33 @@ function renderSchedinaPanel() {
   });
 
   panel.querySelectorAll('.schedina-remove').forEach(btn => {
-    btn.addEventListener('click', () => toggleSchedina(btn.dataset.removeId));
+    btn.addEventListener('click', () => toggleSchedina(items[+btn.dataset.removeIndex]));
   });
 }
 
+// Collega i chip delle giocate (data-schedina-add="idPartita|codice") alla schedina
 function attachAddButtons() {
-  const ids = getSchedina();
+  const keys = getSchedina().map(x => x.k);
 
   document.querySelectorAll('[data-schedina-add]').forEach(el => {
-    const matchId = el.dataset.schedinaAdd;
-    const added = ids.includes(matchId);
+    const item = {
+      k: el.dataset.schedinaAdd,
+      teams: el.dataset.scTeams || '',
+      label: el.dataset.scLabel || '',
+      q: parseFloat(el.dataset.scQ) || 0
+    };
+    const added = keys.includes(item.k);
+    el.classList.toggle('is-added', added);
+    el.setAttribute('aria-pressed', added);
+    el.title = added ? t('schedinaRemoveTitle') : t('schedinaAddTitle');
 
-    if (el.classList.contains('schedina-add-btn')) {
-      el.textContent = added ? t('schedinaAddedBtn') : t('schedinaAddBtn');
-      el.classList.toggle('schedina-add-btn--added', added);
-    } else if (el.classList.contains('pick-quota')) {
-      el.classList.toggle('pick-quota--added', added);
-    }
-
-    el.onclick = e => {
+    const act = e => {
       e.preventDefault();
       e.stopPropagation();
-      toggleSchedina(matchId);
+      if (item.q) toggleSchedina(item);
     };
+    el.onclick = act;
+    el.onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') act(e); };
   });
 }
 
